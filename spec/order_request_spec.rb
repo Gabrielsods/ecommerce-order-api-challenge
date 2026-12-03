@@ -23,7 +23,7 @@ RSpec.describe "Orders", type: :request do
       end
       describe "when filtering orders by status" do
         it "returns matching orders" do
-          get "/orders", params: { order: { status: "pending" } }
+          get "/orders", params: { order: { status: "confirmed" } }
           expect(response).to have_http_status(:success)
           expect(JSON.parse(response.body).size).to eq(1)
         end
@@ -37,7 +37,7 @@ RSpec.describe "Orders", type: :request do
       end
       describe "when filtering orders by multiple criteria" do
         it "returns matching orders" do
-          get "/orders", params: { order: { user_id: user.id, status: "pending", product_id: product.id } }
+          get "/orders", params: { order: { user_id: user.id, status: "confirmed", product_id: product.id } }
           expect(response).to have_http_status(:success)
           expect(JSON.parse(response.body).size).to eq(1)
         end
