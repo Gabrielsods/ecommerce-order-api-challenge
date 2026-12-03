@@ -1,9 +1,9 @@
 require 'rails_helper'
 
 RSpec.describe "Orders", type: :request do
-    let(:user) { User.create(name: "Test User", email: "test@example.com") }
-    let(:product) { Product.create(name: "Test Product", price: 10.0, stock: 10) }
-    let(:order) { Order.create(user: user, total: 10.0) }
+    let(:user)        { User.create(name: "Test User", email: "test@example.com") }
+    let(:product)     { Product.create(name: "Test Product", price: 10.0, stock: 10) }
+    let(:order)       { Order.create(user: user, total: 10.0) }
     let!(:order_item) { OrderItem.create!(product_id: product.id, order: order, quantity: 1) }
 
   describe "GET /index" do
