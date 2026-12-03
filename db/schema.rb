@@ -18,7 +18,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_174208) do
     t.bigint "order_id", null: false
     t.bigint "product_id", null: false
     t.integer "quantity", null: false
-    t.integer "unit_price", null: false
+    t.float "unit_price", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["order_id"], name: "index_order_items_on_order_id"
@@ -36,7 +36,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_174208) do
 
   create_table "products", force: :cascade do |t|
     t.string "name"
-    t.integer "price", null: false
+    t.float "price", null: false
     t.integer "stock", default: 0
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
