@@ -7,36 +7,36 @@ RSpec.describe "Orders", type: :request do
     let!(:order_item) { OrderItem.create!(product_id: product.id, order: order, quantity: 1) }
 
   describe "GET /index" do
-    describe "when order list exists" do
-      it "returns http success" do
+    describe "when there are orders" do
+      it "returns a successful HTTP response" do
         get "/orders", params: { order: {} }
         expect(response).to have_http_status(:success)
         expect(JSON.parse(response.body).size).to eq(1)
       end
 
-      describe "when filtering orders" do
-        it "returns filtered orders" do
+      describe "when filtering orders by user ID" do
+        it "returns matching orders" do
           get "/orders", params: { order: { user_id: user.id } }
           expect(response).to have_http_status(:success)
           expect(JSON.parse(response.body).size).to eq(1)
         end
       end
       describe "when filtering orders by status" do
-        it "returns filtered orders" do
+        it "returns matching orders" do
           get "/orders", params: { order: { status: "pending" } }
           expect(response).to have_http_status(:success)
           expect(JSON.parse(response.body).size).to eq(1)
         end
       end
-      describe "when filtering orders by product_id" do
-        it "returns filtered orders" do
+      describe "when filtering orders by product ID" do
+        it "returns matching orders" do
           get "/orders", params: { order: { product_id: product.id } }
           expect(response).to have_http_status(:success)
           expect(JSON.parse(response.body).size).to eq(1)
         end
       end
       describe "when filtering orders by multiple criteria" do
-        it "returns filtered orders" do
+        it "returns matching orders" do
           get "/orders", params: { order: { user_id: user.id, status: "pending", product_id: product.id } }
           expect(response).to have_http_status(:success)
           expect(JSON.parse(response.body).size).to eq(1)
@@ -44,8 +44,8 @@ RSpec.describe "Orders", type: :request do
       end
     end
 
-    describe "when order list does not exist" do
-      it "returns http success" do
+    describe "when no filters are provided" do
+      it "returns a successful HTTP response" do
         get "/orders", params: { order: {} }
         expect(response).to have_http_status(:success)
       end
@@ -53,7 +53,7 @@ RSpec.describe "Orders", type: :request do
   end
 
   describe "GET /show" do
-    it "returns http success" do
+    it "returns a successful HTTP response" do
       get "/orders/#{order.id}"
       expect(response).to have_http_status(:success)
     end
@@ -72,45 +72,45 @@ RSpec.describe "Orders", type: :request do
       expect(JSON.parse(response.body)["items"].first["unit_price"]).to eq(product.price)
     end
 
-    describe "when user does not exist" do
-      it "returns http unprocessable entity" do
+    describe "when the user ID is missing" do
+      it "returns HTTP 422 (Unprocessable Entity)" do
         post "/orders", params: { order: { user_id: nil, items: [ { product_id: product.id, quantity: 1 } ] } }
         expect(response).to have_http_status(:unprocessable_entity)
       end
     end
 
-    describe "when product does not exist" do
-      it "returns http unprocessable entity" do
+    describe "when the product ID is missing" do
+      it "returns HTTP 422 (Unprocessable Entity)" do
         post "/orders", params: { order: { user_id: user.id, items: [ { product_id: nil, quantity: 1 } ] } }
         expect(response).to have_http_status(:unprocessable_entity)
       end
     end
 
-    describe "passing invalid quantity" do
-      it "returns http unprocessable entity" do
+    describe "when the quantity is invalid" do
+      it "returns HTTP 422 (Unprocessable Entity)" do
         post "/orders", params: { order: { user_id: user.id, items: [ { product_id: product.id, quantity: -1 } ] } }
         expect(response).to have_http_status(:unprocessable_entity)
       end
     end
 
-    describe "when quantity exceeds stock" do
-      it "returns http unprocessable entity" do
+    describe "when the requested quantity exceeds available stock" do
+      it "returns HTTP 422 (Unprocessable Entity)" do
         product.update(stock: 0)
         post "/orders", params: { order: { user_id: user.id, items: [ { product_id: product.id, quantity: 1 } ] } }
         expect(response).to have_http_status(:unprocessable_entity)
       end
     end
 
-    describe "when order creation fails due to stock issues" do
-      it "returns http unprocessable entity" do
+    describe "when the product is out of stock" do
+      it "returns HTTP 422 (Unprocessable Entity)" do
         product.update(stock: 0)
         post "/orders", params: { order: { user_id: user.id, items: [ { product_id: product.id, quantity: 1 } ] } }
         expect(response).to have_http_status(:unprocessable_entity)
       end
     end
 
-    describe "stock is decreased" do
-      it "decreases the stock of the product" do
+    describe "when an order is created" do
+      it "reduces the product's stock by the ordered quantity" do
         product.update(stock: 10)
         post "/orders", params: { order: { user_id: user.id, items: [ { product_id: product.id, quantity: 1 } ] } }
         expect(product.reload.stock).to eq(9)
@@ -126,16 +126,16 @@ RSpec.describe "Orders", type: :request do
       expect(order.status).to eq("cancelled")
     end
 
-    describe "when order is already cancelled" do
-      it "returns http unprocessable entity" do
+    describe "when the order has already been cancelled" do
+      it "returns HTTP 422 (Unprocessable Entity)" do
         order.update(status: :cancelled)
         patch "/orders/#{order.id}/cancel"
         expect(response).to have_http_status(:unprocessable_entity)
       end
     end
 
-    describe "reverting stock on cancellation" do
-      it "increases the stock of the product when order is cancelled" do
+    describe "when an order is cancelled" do
+      it "restores the ordered quantity to the product's stock" do
         expect(product.reload.stock).to eq(9)
         patch "/orders/#{order.id}/cancel"
         expect(product.reload.stock).to eq(10)
