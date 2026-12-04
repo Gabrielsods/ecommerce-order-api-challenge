@@ -3,7 +3,7 @@ class Orders < ActiveRecord::Migration[8.1]
     create_table :orders do |t|
       t.references :user, null: false, foreign_key: true
       t.integer :status, null: false, default: 0
-      t.integer :total
+      t.decimal :total, null: false, default: 0.0, precision: 10, scale: 2
 
       t.timestamps
     end

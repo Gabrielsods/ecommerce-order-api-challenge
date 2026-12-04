@@ -18,7 +18,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_174208) do
     t.bigint "order_id", null: false
     t.bigint "product_id", null: false
     t.integer "quantity", null: false
-    t.float "unit_price", null: false
+    t.decimal "unit_price", precision: 10, scale: 2, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["order_id"], name: "index_order_items_on_order_id"
@@ -28,7 +28,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_174208) do
   create_table "orders", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.integer "status", default: 0, null: false
-    t.integer "total"
+    t.decimal "total", precision: 10, scale: 2, default: "0.0", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_orders_on_user_id"
@@ -36,7 +36,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_174208) do
 
   create_table "products", force: :cascade do |t|
     t.string "name"
-    t.float "price", null: false
+    t.decimal "price", precision: 10, scale: 2, null: false
     t.integer "stock", default: 0
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

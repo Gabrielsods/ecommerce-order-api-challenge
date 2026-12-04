@@ -1,10 +1,11 @@
 class OrderItem < ApplicationRecord
+  class InsufficientStockError < StandardError; end
+
   belongs_to :order
   belongs_to :product, foreign_key: :product_id
 
   validates :product_id, presence: true
-  validates :quantity, numericality: { greater_than: 0 }
-  validate :sufficient_stock
+  validates :quantity, numericality: { only_integer: true, greater_than: 0 }
 
   before_save :set_unit_price
 
@@ -16,15 +17,11 @@ class OrderItem < ApplicationRecord
     self.unit_price = product.price
   end
 
-  def sufficient_stock
-    if product && product.stock < quantity
-      errors.add(:quantity, "exceeds available stock")
-    end
-  end
   def decrease_stock
-    with_lock do
-      product.stock -= quantity
-      product.save!
+    product.with_lock do
+      raise InsufficientStockError, "Insufficient stock" if product.stock < quantity
+
+      product.update!(stock: product.stock - quantity)
     end
   end
 end

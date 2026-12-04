@@ -3,10 +3,12 @@ class Order < ApplicationRecord
   has_many :order_items
   has_many :products, through: :order_items
 
-  after_save :set_total_price
+  validate :prevent_updates_to_cancelled_order, on: :update
+
+  after_create :set_total_price
   after_create_commit :update_status, on: :create
 
-  after_update :revert_stock, if: :cancelled?
+  after_update :revert_stock, if: -> { saved_change_to_status?(to: "cancelled") }
 
   enum :status, {
     pending: 0,
@@ -17,22 +19,30 @@ class Order < ApplicationRecord
   private
 
   def set_total_price
-    return if total.present?
-    self.total = order_items.includes(:product).sum { |item| item.product.price * item.quantity }
-    save!
+    return if order_items.empty?
+
+    total_price = order_items.sum do |item|
+      item.unit_price * item.quantity
+    end
+    update_columns(total: total_price)
   end
 
   def revert_stock
     order_items.includes(:product).each do |item|
-      item.with_lock do
-        product = item.product
-        product.stock += item.quantity
-        product.save!
+      item.product.with_lock do
+        item.product.stock += item.quantity
+        item.product.save!
       end
     end
   end
 
   def update_status
     update!(status: :confirmed)
+  end
+
+  def prevent_updates_to_cancelled_order
+    if status_in_database == "cancelled"
+      raise ActiveRecord::RecordInvalid.new(self), "Order has already been cancelled"
+    end
   end
 end

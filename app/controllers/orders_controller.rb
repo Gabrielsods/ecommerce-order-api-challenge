@@ -14,22 +14,25 @@ class OrdersController < ApplicationController
     @order.with_lock do
       create_order_items
 
+      raise ActiveRecord::RecordInvalid.new(@order) if order_params[:items].blank?
+
       if @order.save
         render json: { order: @order.reload, items: @order.order_items }, status: :created
       else
         render json: @order.errors, status: :unprocessable_entity
       end
     end
+  rescue OrderItem::InsufficientStockError, ActiveRecord::RecordInvalid => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   def cancel
-    @order = Order.find(params[:id])
-
-    if (@order.pending? || @order.confirmed?) && @order.update(status: "cancelled")
-      render json: @order
-    else
-      render json: @order.errors, status: :unprocessable_entity
+    Order.transaction do
+      order = Order.lock.find(params[:id])
+      order.update!(status: :cancelled)
     end
+  rescue ActiveRecord::RecordInvalid, OrderItem::InsufficientStockError => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   private
@@ -51,7 +54,6 @@ class OrdersController < ApplicationController
   end
 
   def create_order_items
-    return unless order_params[:items]
     order_params[:items].each do |item|
       @order.order_items.build(product_id: item[:product_id], quantity: item[:quantity])
     end

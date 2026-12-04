@@ -69,4 +69,29 @@ RSpec.configure do |config|
   config.filter_rails_from_backtrace!
   # arbitrary gems may also be filtered via:
   # config.filter_gems_from_backtrace("gem name")
+
+  def concurrent_requests
+    ready = Queue.new
+    start = Queue.new
+    workers = Array.new(2) do
+      Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          session = ActionDispatch::Integration::Session.new(Rails.application)
+          ready << true
+          start.pop
+          yield session
+          session.response.status
+        end
+      end
+    end
+
+    Timeout.timeout(10) do
+      workers.size.times { ready.pop }
+      workers.size.times { start << true }
+      workers.map(&:value)
+    end
+  ensure
+    workers&.each(&:kill)
+    workers&.each(&:join)
+  end
 end
